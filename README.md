@@ -1,4 +1,4 @@
-# Packer maker
+# Packer速速出圖小工具
 
 - 官網圖＋好丘A4：https://sv-designer.github.io/packermaker/
 
