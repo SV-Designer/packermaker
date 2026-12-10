@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Packer maker</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;800;900&family=Noto+Sans+HK:wght@400&display=block" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="top">
+  <h1>Packer maker</h1>
+  <div class="seg small" id="siteSeg" role="tablist" aria-label="出哪一種圖">
+    <button type="button" class="on" data-site="web">官網圖</button>
+    <button type="button" data-site="a4">好丘A4</button>
+  </div>
+  <div class="file-bar">
+    <span class="save-state" id="saveState"></span>
+    <button type="button" class="ghost ic" id="openFile"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="m7 10 5-5 5 5"/><path d="M5 20h14"/></svg>匯入舊檔</button>
+    <button type="button" class="ghost solid ic" id="saveFile"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>出圖＋存檔</button>
+    <button type="button" class="icon-btn" id="reset" title="清空頁面" aria-label="清空頁面"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg></button>
+    <input type="file" id="workFile" accept=".pkbanner,.zip,application/json,application/zip" hidden>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs" aria-label="這次要出的圖"></nav>
+
+<main class="layout" id="webView">
+  <form class="panel" id="form" autocomplete="off" onsubmit="return false">
+
+    <!-- 這一張是哪一種（切的是目前選中的分頁） -->
+    <section class="step mode-step">
+      <div class="seg" id="modeSeg" role="tablist" aria-label="這一張的種類">
+        <button type="button" class="on" data-mode="flash" role="tab">發行速報</button>
+        <button type="button" data-mode="rec" role="tab">發行推薦</button>
+        <button type="button" data-mode="case" role="tab">發行案例</button>
+      </div>
+    </section>
+
+    <!-- ① 發行速報：8 張藝人照 -->
+    <section class="step" data-m="flash">
+      <h2><b>1</b>上傳 8 張藝人照</h2>
+      <p class="hint top0">可一次上傳多張圖；拖曳格子可調整順序</p>
+      <div class="slots" id="slots"></div>
+      <input type="file" id="slotFile" accept="image/*" multiple hidden>
+      <p class="hint">750×390如需調整順序，可在右預覽圖上拖曳位置<button type="button" class="linkbtn" id="wideReset" hidden>回到預設</button></p>
+    </section>
+
+    <!-- 單張圖縮放／位置：平常收合，JS 會把它搬到目前模式的上傳區底下 -->
+    <details class="adj" id="adjBox" hidden>
+      <summary>細調單張圖縮放/位置</summary>
+      <div class="adj-pick" id="adjPick"></div>
+      <div class="range-row"><small>縮放</small><input type="range" id="adjZ" min="100" max="300" value="100"><small id="adjZv">100%</small></div>
+      <div class="range-row"><small>左右</small><input type="range" id="adjX" min="-100" max="100" value="0"></div>
+      <div class="range-row"><small>上下</small><input type="range" id="adjY" min="-100" max="100" value="0"></div>
+      <button type="button" class="linkbtn" id="adjReset">回到置中</button>
+    </details>
+
+    <!-- ②③ 推薦／案例：一張圖 -->
+    <section class="step" data-m="rec case" hidden>
+      <h2><b>1</b><span data-m="rec">上傳封面</span><span data-m="case" hidden>上傳藝人照</span></h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/*" hidden>
+        <img id="thumb" alt="" hidden>
+        <button type="button" class="x drop-x" id="dropX" title="刪除這張" aria-label="刪除這張" hidden><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <span class="drop-txt" id="dropTxt"><svg class="up-ic" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="選圖片"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><small>可選取或拖曳一張圖，或直接貼上（⌘V）</small></span>
+      </label>
+    </section>
+
+    <!-- 填文字：一格輸入，繁簡互轉；按「分開改」才展開繁、簡兩格 -->
+    <section class="step text-step">
+      <h2><b>2</b>填文字</h2>
+      <p class="hint top0">輸入繁/簡體都行，會自動轉換。<button type="button" class="linkbtn" id="splitBtn">轉錯字？點此細調</button></p>
+
+      <div class="field" data-m="flash">
+        <span class="lab">標語</span>
+        <input type="text" data-k="slogan" placeholder="例：時代喧囂，但音樂給我安慰">
+        <div class="cn"><span>繁</span><input type="text" data-tw="slogan"></div><div class="cn"><span>簡</span><input type="text" data-cn="slogan"></div>
+        <p class="msg" data-msg="slogan"></p>
+      </div>
+
+      <div class="field" data-m="rec" hidden>
+        <span class="lab">音樂人</span>
+        <input type="text" data-k="artist" placeholder="例：廖欸登 Adam Liao">
+        <div class="cn"><span>繁</span><input type="text" data-tw="artist"></div><div class="cn"><span>簡</span><input type="text" data-cn="artist"></div>
+        <p class="msg" data-msg="artist"></p>
+      </div>
+
+      <div class="field" data-m="case" hidden>
+        <span class="lab">Title</span>
+        <input type="text" data-k="title" placeholder="例：OHAN 最新個人專輯">
+        <div class="cn"><span>繁</span><input type="text" data-tw="title"></div><div class="cn"><span>簡</span><input type="text" data-cn="title"></div>
+        <p class="msg" data-msg="title"></p>
+      </div>
+
+      <div class="field" data-m="rec case" hidden>
+        <span class="lab">作品名<i>含書名號</i></span>
+        <input type="text" data-k="song" placeholder="例：《各自奔赴的天空》">
+        <div class="cn"><span>繁</span><input type="text" data-tw="song"></div><div class="cn"><span>簡</span><input type="text" data-cn="song"></div>
+        <p class="msg" data-msg="song"></p>
+      </div>
+
+      <div class="field" data-m="rec case" hidden>
+        <span class="lab">介紹<i>Enter可換行（最多兩行）</i></span>
+        <textarea data-k="desc" rows="2" placeholder="例：聽見一路成長的聲音"></textarea>
+        <div class="cn"><span>繁</span><textarea data-tw="desc" rows="2"></textarea></div><div class="cn"><span>簡</span><textarea data-cn="desc" rows="2"></textarea></div>
+        <p class="msg" data-msg="desc"></p>
+      </div>
+    </section>
+
+    <!-- 推薦：底色＋字色 -->
+    <section class="step" data-m="rec" hidden>
+      <h2><b>3</b>選底色</h2>
+      <p class="hint top0">上傳封面會自動選跟封面左邊接得起來的顏色；也可點調色盤自行微調</p>
+      <div class="swatches" id="bgSwatches"></div>
+      <div class="box-color">
+        <span class="sub">文字顏色</span>
+        <div class="swatches small" id="textSwatches"></div>
+      </div>
+    </section>
+
+    <!-- 案例：底色漸層 -->
+    <section class="step" data-m="case" hidden>
+      <h2><b>3</b>選底色</h2>
+      <p class="hint top0">上傳照片會自動配漸層；也可點調色盤自行微調（可選單色或漸層）</p>
+      <div class="swatches" id="linerSwatches"></div>
+    </section>
+  </form>
+
+  <!-- 右：即時預覽 -->
+  <section class="preview" id="preview">
+    <div class="pv-row sq-row" data-m="flash">
+      <div class="pv">
+        <div class="pv-head"><span><b>繁</b> <i>1000×1000</i><button type="button" class="icon-dl" data-dl="sqTW" title="下載這張" aria-label="下載這張"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button></span></div>
+        <canvas id="cv-sqTW" width="1000" height="1000"></canvas>
+      </div>
+      <div class="pv">
+        <div class="pv-head"><span><b>簡</b> <i>1000×1000</i><button type="button" class="icon-dl" data-dl="sqCN" title="下載這張" aria-label="下載這張"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button></span></div>
+        <canvas id="cv-sqCN" width="1000" height="1000"></canvas>
+      </div>
+    </div>
+    <div class="pv">
+      <div class="pv-head"><span><b id="nmTW">繁</b> <i>750×390</i><button type="button" class="icon-dl" data-dl="TW" title="下載這張" aria-label="下載這張"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button></span></div>
+      <canvas id="cv-TW" width="1500" height="780"></canvas>
+    </div>
+    <div class="pv">
+      <div class="pv-head"><span><b id="nmCN">簡</b> <i>750×390</i><button type="button" class="icon-dl" data-dl="CN" title="下載這張" aria-label="下載這張"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button></span></div>
+      <canvas id="cv-CN" width="1500" height="780"></canvas>
+    </div>
+  </section>
+</main>
+
+<!-- 好丘A4（頂列切到「好丘A4」才出現；畫法在 a4.js） -->
+<main class="layout" id="a4View" hidden>
+  <form class="panel" autocomplete="off" onsubmit="return false">
+    <section class="step">
+      <h2><b>1</b>選外底色</h2>
+      <p class="hint top0">預設＝2026Q4 冬季藍</p>
+      <div class="swatches" id="a4BgSw"></div>
+    </section>
+    <div id="a4Rows" class="a4-rows"></div>
+  </form>
+
+  <section class="preview">
+    <div class="pv">
+      <div class="pv-head"><span><b>A4</b> <i>2380×3368</i><button type="button" class="icon-dl" id="a4Dl" title="下載這張" aria-label="下載這張"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></button></span></div>
+      <canvas id="cv-a4" width="1190" height="1684"></canvas>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const seg = document.getElementById('siteSeg');
+  seg.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    seg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    const a4 = b.dataset.site === 'a4';
+    document.getElementById('webView').hidden = a4;
+    document.getElementById('tabs').hidden = a4;
+    document.getElementById('a4View').hidden = !a4;
+    window.PKA4 && window.PKA4.show(a4);
+  }));
+})();
+</script>
+
+<!-- 右下角問號：說明小視窗 -->
+<button type="button" class="help-fab" id="helpBtn" aria-label="說明" aria-expanded="false" aria-controls="helpPop">?</button>
+<div class="help-pop" id="helpPop" hidden>
+  <div class="help-tips">
+    <p class="help-row"><span class="num">1</span><span>上方每個分頁＝一組圖（速報／推薦／案例），點「＋」加一組</span></p>
+    <p class="help-row"><span class="num">2</span><span>完稿點 <span class="ghost solid ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>出圖＋存檔</span> 會下載一包zip（含全部 JPG＋製作檔.pkbanner）</span></p>
+    <p class="help-row"><span class="num">3</span><span><span class="ghost ic"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="m7 10 5-5 5 5"/><path d="M5 20h14"/></svg>匯入舊檔</span> 可匯入過去的 zip 或 .pkbanner 進行微調</span></p>
+    <p class="help-row"><span class="num">4</span><span class="help-inline"><svg class="help-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg><b>清空頁面</b></span></p>
+    <p class="help-row"><span class="num">5</span><span>網站會自動暫存目前進度在該瀏覽器，但保險起見建議手動存檔</span></p>
+  </div>
+</div>
+<script>
+(() => {
+  const btn = document.getElementById('helpBtn'), pop = document.getElementById('helpPop');
+  const set = (on) => { pop.hidden = !on; btn.setAttribute('aria-expanded', on); btn.classList.toggle('on', on); };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); set(pop.hidden); });
+  document.addEventListener('click', (e) => { if (!pop.hidden && !pop.contains(e.target)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+})();
+</script>
+
+<script src="templates.js"></script>
+<script src="vendor/opencc-t2cn.js"></script>
+<script>window.OpenCC_T2CN = window.OpenCC;</script><!-- 兩個字典檔都叫 OpenCC，先存起來免得被蓋掉 -->
+<script src="vendor/opencc-cn2t.js"></script>
+<script src="colorpicker.js"></script>
+<script src="assets.js"></script>
+<script src="app.js"></script>
+<script src="a4.js"></script>
+</body>
+</html>
