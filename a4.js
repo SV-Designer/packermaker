@@ -12,7 +12,7 @@ window.PKA4 = (() => {
     cover: { x: 15, y: 14, s: 68 },
     title: { x: 15, y: 93, size: 11.15, weight: 700, lineH: 16 },
     song: { gap: 3, size: 10, weight: 400 },
-    textMaxW: 170, minShrink: 0.8,
+    textMaxW: 170, tinyWarn: 0.7,   // 太長一律自動縮小、不擋下載（使用者指定）；縮到不滿 7 成時提醒字很小
     fixed: [   // [素材名, x, y, w, h]
       ['a4_svxpacker', 131, 38.72, 334, 30],
       ['a4_desc', 148.91, 741.54, 295, 74],
@@ -134,7 +134,7 @@ window.PKA4 = (() => {
         ctx.restore();
         if (!cov) { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = `400 9px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('封面', kx + C0.s / 2, ky + C0.s / 2 + 3); ctx.textAlign = 'left'; }
       }
-      // 字（白；寬度不超過 170，太長先縮字，縮到 80% 還放不下就擋下載）
+      // 字（白；寬度不超過 170，太長先縮字，一律自動縮小、不擋下載）
       const [tt, ss] = text(i, preview), tx = cx + L.title.x, ty = oy + L.title.y;
       ctx.fillStyle = '#FFFFFF';
       fit(ctx, tt, L.title.weight, L.title.size, tx, ty + L.title.size * 1.16 + (L.title.lineH - L.title.size * 1.448) / 2, i, 'name', issues);
@@ -146,7 +146,9 @@ window.PKA4 = (() => {
   }
   function text(i, preview) {
     const r = S.rows[i];
-    return [r.name.trim() || (preview ? SAMPLE[i][0] : ''), r.song.trim() || (preview ? SAMPLE[i][1] : '')];
+    // 英文後面的彎撇號 ’ 在中文字型是全形、會空一大格 → 畫圖時換成窄的 ʼ（欄位裡的字不變）
+    const ap = (s) => s.replace(/([A-Za-z0-9])\u2019/g, '$1\u02BC');
+    return [ap(r.name.trim() || (preview ? SAMPLE[i][0] : '')), ap(r.song.trim() || (preview ? SAMPLE[i][1] : ''))];
   }
   function fit(ctx, s, weight, size, x, y, i, k, issues) {
     if (!s) return;
@@ -154,8 +156,7 @@ window.PKA4 = (() => {
     const w = ctx.measureText(s).width;
     if (w > L.textMaxW) {
       sz = size * L.textMaxW / w;
-      if (sz < size * L.minShrink) { issues.push([i, k, '字太多，放不下（請縮短）']); sz = size * L.minShrink; }
-      else issues.push([i, k, '字比較長，已自動縮小', 'warn']);
+      issues.push([i, k, sz < size * L.tinyWarn ? '字很長，已自動縮小；印出來會很小，建議縮短' : '字比較長，已自動縮小', 'warn']);
       ctx.font = `${weight} ${sz}px ${FONT}`;
     }
     ctx.fillText(s, x, y, L.textMaxW);
